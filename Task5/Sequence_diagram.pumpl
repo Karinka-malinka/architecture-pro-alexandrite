@@ -1,0 +1,44 @@
+@startuml
+actor "Оператор" as Оператор
+database "MES db" as MES_db
+
+group Чтение списка заказов
+Оператор -> MES_API: Запрос списка заказов
+activate MES_API
+activate Оператор
+MES_API -> Cache: Проверка наличия данных
+activate Cache
+alt Кэш-промах
+Cache -->> MES_API: Кэш-промах
+MES_API -> MES_db: Запрос списка заказов
+activate MES_db
+MES_db -->> MES_API: Список заказов
+deactivate MES_db
+MES_API -> Cache: Сохранение данных в кеш
+Cache -->> MES_API: Подтверждение сохранения
+else Кэш-попадание
+Cache -->> MES_API: Чтение из кэша
+deactivate Cache
+end
+MES_API -->> Оператор: Список заказов
+deactivate MES_API
+deactivate Оператор
+end
+
+group Запись об изменении статуса заказа
+activate Оператор
+Оператор -> MES_API: Изменение статуса заказа
+activate MES_API
+MES_API -> MES_db: Обновление статуса заказа
+activate MES_db
+MES_db -->> MES_API: Статус обновлен
+deactivate MES_db
+MES_API -> Cache: Удаление данных из кеша
+activate Cache
+Cache -->> MES_API: Подтверждение удаления
+deactivate Cache
+MES_API -->> Оператор: Статус заказа обновлен
+deactivate MES_API
+deactivate Оператор
+end
+@enduml
